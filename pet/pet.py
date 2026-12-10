@@ -12,23 +12,28 @@ ARROW = ["....##",
          "...##.",
          "....##",]
 
-window = tk.Tk()
-window.geometry("200x200")
-canvas = tk.Canvas(window, width=200, height=200, background='red')
+ROWS = len(ARROW)
+COLS = len(ARROW[0])
 
-for i in range(3):
-    canvas.create_rectangle(CELL_SIZE * i, 0, CELL_SIZE * (i + 1), CELL_SIZE, fill="blue", width=0)
+def close_app(event):
+    window.destroy()
+
+window = tk.Tk()
+window.geometry(f"{COLS * CELL_SIZE}x{ROWS * CELL_SIZE}")
+window.overrideredirect(True)
+window.attributes(topmost=True)
+
+canvas = tk.Canvas(window, width=COLS * CELL_SIZE, height=ROWS * CELL_SIZE, background='red')
+
+for row in range(ROWS):
+    for col in range(COLS):
+        if ARROW[row][col] == '#':
+            x = col * CELL_SIZE
+            y = row * CELL_SIZE
+            canvas.create_rectangle(x, y, x +  CELL_SIZE, y + CELL_SIZE, fill="blue", width=0)
 
 canvas.pack()
+canvas.bind('<Button-3>', close_app)
 
-for s in ARROW:
-    print(s)
-
-for row in range(len(ARROW)):
-    for col in range(len(ARROW[i])):
-        if ARROW[row][col] == '#':
-            print(row, col, ARROW[row][col])
-    
 
 window.mainloop()
-
