@@ -7,6 +7,7 @@ SPEED = 2
 # about what we did every step of the way and why it worked, what obstacles and bugs we overcame. 
 # I load those into my Obsidian vault and read through them for fun in my free time so what I learned sticks.
 
+
 ARROW = ["....##",
          "...##.",
          "..##..",
@@ -17,21 +18,18 @@ ARROW = ["....##",
          "...##.",
          "....##",]
 
-SYMBOL = "v"
+SYMBOL = "^"
 
 ROWS = len(ARROW)
 COLS = len(ARROW[0])
 
 get_arrow = {}
 get_movement_arrow = {
-    "^" : [0, -SPEED],
-    "v" : [0, SPEED],
-    "<" : [-SPEED, 0],
-    ">" : [SPEED, 0]
+    "^" : [0, -1],
+    "v" : [0, 1],
+    "<" : [-1, 0],
+    ">" : [1, 0]
 }
-
-window_x = 0
-window_y = 500
 
 def test_arrow_size():
     assert len(get_arrow["<"]) == ROWS
@@ -83,70 +81,83 @@ def create_arrows():
     get_arrow["v"] = flip(transpose(ARROW))
 
     test_arrow_size()
+class Arrow:
+    def __init__(self, window, symbol, pos_x, pos_y, screen_width, screen_height, arrow_size, color):
+        self.symbol = symbol
+        self.window = window
+        self.pos_x = pos_x
+        self.pos_y = pos_y
+        self.screen_width = screen_width
+        self.screen_height = screen_height
+        self.arrow_size = arrow_size
+        self.color = color
 
-def print_arrow(arrow):
-    for s in arrow:
-        print(s)
+        self.window.geometry(f"+{pos_x}+{pos_y}")
 
-def draw_arrow(canvas, grid, color):
-    for row in range(len(grid)):
-        for col in range(len(grid[0])):
-            if grid[row][col] == '#':
-                x = col * CELL_SIZE
-                y = row * CELL_SIZE
-                canvas.create_rectangle(x, y, x +  CELL_SIZE, y + CELL_SIZE, fill=color, width=0)
+        self.window.overrideredirect(True)
+        self.window.attributes(topmost=True)
+        self.window.attributes(transparentcolor="red")
 
-def move(grid, movement):
-    plus_x = movement[0]
-    plus_y = movement[1]
+        grid = get_arrow[symbol]
+        self.canvas = tk.Canvas(self.window, width=len(grid[0]) * self.arrow_size, height=len(grid) * self.arrow_size, background='red', highlightthickness=0)
 
-    global window_x, window_y
-    window_x += plus_x
-    window_y += plus_y
+        self.draw(self.canvas, grid, self.color)
 
-    if window_x < -(CELL_SIZE * len(grid[0])):
-        window_x = SCREEN_WIDTH
+        self.canvas.pack()
+        self.canvas.bind('<Button-3>', self.close_app)
 
-    elif window_x > SCREEN_WIDTH:
-        window_x = 0
+        self.window.after(1, self.move, grid, get_movement_arrow[SYMBOL])
 
-    elif window_y < -(CELL_SIZE * len(grid)):
-        window_y = SCREEN_HEIGHT
 
-    elif window_y > SCREEN_HEIGHT:
-        window_y = 0
+    def draw(self, canvas, grid, color):
+        for row in range(len(grid)):
+            for col in range(len(grid[0])):
+                if grid[row][col] == '#':
+                    x = col * self.arrow_size
+                    y = row * self.arrow_size
+                    canvas.create_rectangle(x, y, x +  self.arrow_size, y + self.arrow_size, fill=color, width=0)
 
-    window.geometry(f"+{round(window_x)}+{round(window_y)}")
-    window.after(50, move, grid, movement)
+    def print_arrow(self, arrow):
+        for s in arrow:
+            print(s)
 
-def close_app(event):
-    window.destroy()
+    def move(self, grid, movement):
+        plus_x = movement[0] * SPEED
+        plus_y = movement[1] * SPEED
+
+        self.pos_x += plus_x
+        self.pos_y += plus_y
+
+        if self.pos_x < -(self.arrow_size * len(grid[0])):
+            self.pos_x = self.screen_width
+
+        elif self.pos_x > self.screen_width:
+            self.pos_x = -(self.arrow_size * len(grid[0])) 
+
+        elif self.pos_y < -(self.arrow_size * len(grid)):
+            self.pos_y = self.screen_height
+
+        elif self.pos_y > self.screen_height:
+            self.pos_y = -(self.arrow_size * len(grid))
+
+        self.window.geometry(f"+{round(self.pos_x)}+{round(self.pos_y)}")
+        self.window.after(50, self.move, grid, movement)
+
+    def close_app(self, event):
+        self.window.destroy()
+
 
 create_arrows()
-print_arrow(get_arrow["<"])
-print_arrow(get_arrow[">"])
-print_arrow(get_arrow["^"])
-print_arrow(get_arrow["v"])
 
 window = tk.Tk()
-SCREEN_WIDTH = window.winfo_screenwidth()
-SCREEN_HEIGHT = window.winfo_screenheight()
+screen_width = window.winfo_screenwidth()
+screen_height = window.winfo_screenheight()
 
-window.geometry(f"+{window_x}+{window_y}")
+arrow = Arrow(SYMBOL, window, 0, 500, screen_width, screen_height, CELL_SIZE, "yellow")
 
-window.overrideredirect(True)
-window.attributes(topmost=True)
-window.attributes(transparentcolor="red")
-
-grid = get_arrow[SYMBOL]
-
-canvas = tk.Canvas(window, width=len(grid[0]) * CELL_SIZE, height=len(grid) * CELL_SIZE, background='red', highlightthickness=0)
-
-draw_arrow(canvas, grid, "yellow")
-canvas.pack()
-
-canvas.bind('<Button-3>', close_app)
-
-window.after(1, move, grid, get_movement_arrow[SYMBOL])
+arrow.print_arrow(get_arrow["<"])
+arrow.print_arrow(get_arrow[">"])
+arrow.print_arrow(get_arrow["^"])
+arrow.print_arrow(get_arrow["v"])
 
 window.mainloop()
