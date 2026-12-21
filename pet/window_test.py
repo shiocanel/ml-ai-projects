@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+
 def close_app(event):
     second.destroy()
 

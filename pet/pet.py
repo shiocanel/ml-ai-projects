@@ -1,7 +1,8 @@
+import random
 import tkinter as tk
 
-CELL_SIZE = 3
-SPEED = 2
+MAX_CELL_SIZE = 4
+MAX_SPEED = 4
 
 # After completing some project where I learned a TON, i always have Claude create and MD
 # about what we did every step of the way and why it worked, what obstacles and bugs we overcame. 
@@ -18,10 +19,14 @@ ARROW = ["....##",
          "...##.",
          "....##",]
 
-SYMBOL = "^"
+SYMBOLS = [">", "<", "^", "v"]
+COLORS = ["green", "blue", "yellow", "pink", "purple", "white", "black"]
 
 ROWS = len(ARROW)
 COLS = len(ARROW[0])
+
+arrows = []
+NO_ARROWS = 5
 
 get_arrow = {}
 get_movement_arrow = {
@@ -82,37 +87,40 @@ def create_arrows():
 
     test_arrow_size()
 class Arrow:
-    def __init__(self, window, symbol, pos_x, pos_y, screen_width, screen_height, arrow_size, color):
+    def __init__(self, main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, arrow_size, color, speed):
+        self.main_window = main_window
+        self.arrow_box = arrow_box
+
         self.symbol = symbol
-        self.window = window
         self.pos_x = pos_x
         self.pos_y = pos_y
         self.screen_width = screen_width
         self.screen_height = screen_height
         self.arrow_size = arrow_size
         self.color = color
+        self.speed = speed
 
-        self.window.geometry(f"+{pos_x}+{pos_y}")
+        self.arrow_box.geometry(f"+{pos_x}+{pos_y}")
 
-        self.window.overrideredirect(True)
-        self.window.attributes(topmost=True)
-        self.window.attributes(transparentcolor="red")
+        self.arrow_box.overrideredirect(True)
+        self.arrow_box.attributes(topmost=True)
+        self.arrow_box.attributes(transparentcolor="red")
 
-        grid = get_arrow[symbol]
-        self.canvas = tk.Canvas(self.window, width=len(grid[0]) * self.arrow_size, height=len(grid) * self.arrow_size, background='red', highlightthickness=0)
+        self.grid = get_arrow[symbol]
+        self.canvas = tk.Canvas(self.arrow_box, width=len(self.grid[0]) * self.arrow_size, height=len(self.grid) * self.arrow_size, background='red', highlightthickness=0)
 
-        self.draw(self.canvas, grid, self.color)
+        self.draw(self.canvas, self.grid, self.color)
 
         self.canvas.pack()
         self.canvas.bind('<Button-3>', self.close_app)
 
-        self.window.after(1, self.move, grid, get_movement_arrow[SYMBOL])
+        self.arrow_box.after(1, self.move, self.grid, get_movement_arrow[self.symbol])
 
 
-    def draw(self, canvas, grid, color):
-        for row in range(len(grid)):
-            for col in range(len(grid[0])):
-                if grid[row][col] == '#':
+    def draw(self, canvas, color):
+        for row in range(len(self.grid)):
+            for col in range(len(self.grid[0])):
+                if self.grid[row][col] == '#':
                     x = col * self.arrow_size
                     y = row * self.arrow_size
                     canvas.create_rectangle(x, y, x +  self.arrow_size, y + self.arrow_size, fill=color, width=0)
@@ -121,43 +129,61 @@ class Arrow:
         for s in arrow:
             print(s)
 
-    def move(self, grid, movement):
-        plus_x = movement[0] * SPEED
-        plus_y = movement[1] * SPEED
+    def move(self, movement):
+        plus_x = movement[0] * self.speed
+        plus_y = movement[1] * self.speed
 
         self.pos_x += plus_x
         self.pos_y += plus_y
 
-        if self.pos_x < -(self.arrow_size * len(grid[0])):
+        if self.pos_x < -(self.arrow_size * len(self.grid[0])):
             self.pos_x = self.screen_width
 
         elif self.pos_x > self.screen_width:
-            self.pos_x = -(self.arrow_size * len(grid[0])) 
+            self.pos_x = -(self.arrow_size * len(self.grid[0])) 
 
-        elif self.pos_y < -(self.arrow_size * len(grid)):
+        elif self.pos_y < -(self.arrow_size * len(self.grid)):
             self.pos_y = self.screen_height
 
         elif self.pos_y > self.screen_height:
-            self.pos_y = -(self.arrow_size * len(grid))
+            self.pos_y = -(self.arrow_size * len(self.grid))
 
-        self.window.geometry(f"+{round(self.pos_x)}+{round(self.pos_y)}")
-        self.window.after(50, self.move, grid, movement)
+        self.arrow_box.geometry(f"+{round(self.pos_x)}+{round(self.pos_y)}")
+        self.arrow_box.after(50, self.move, self.grid, movement)
 
     def close_app(self, event):
-        self.window.destroy()
+        self.main_window.destroy()
 
 
 create_arrows()
 
-window = tk.Tk()
-screen_width = window.winfo_screenwidth()
-screen_height = window.winfo_screenheight()
+main_window = tk.Tk()
+main_window.withdraw()
 
-arrow = Arrow(SYMBOL, window, 0, 500, screen_width, screen_height, CELL_SIZE, "yellow")
+screen_width = main_window.winfo_screenwidth()
+screen_height = main_window.winfo_screenheight()
 
-arrow.print_arrow(get_arrow["<"])
-arrow.print_arrow(get_arrow[">"])
-arrow.print_arrow(get_arrow["^"])
-arrow.print_arrow(get_arrow["v"])
+# NO_ARROWS : CPU percentage 
+# 5: 0-10%
+# 10: 4-16%
+# 50: 7-16%
+# 100: 14-19%
+for i in range(100):
+    arrow_box = tk.Toplevel(main_window)
 
-window.mainloop()
+    symbol = random.choice(SYMBOLS)
+    color = random.choice(COLORS)
+
+    pos_x = random.randint(0, screen_width)
+    pos_y = random.randint(0, screen_height)
+
+    size = random.randint(3, MAX_CELL_SIZE)
+    speed = random.randint(2, MAX_SPEED)
+
+    arrow = Arrow(main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, size, color, speed)
+
+    arrows.append(arrow)
+
+
+
+main_window.mainloop()
