@@ -87,7 +87,7 @@ def create_arrows():
 
     test_arrow_size()
 class Arrow:
-    def __init__(self, main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, arrow_size, color, speed):
+    def __init__(self, main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, arrow_size, color, speed, movement):
         self.main_window = main_window
         self.arrow_box = arrow_box
 
@@ -99,6 +99,7 @@ class Arrow:
         self.arrow_size = arrow_size
         self.color = color
         self.speed = speed
+        self.movement = movement
 
         self.arrow_box.geometry(f"+{pos_x}+{pos_y}")
 
@@ -109,29 +110,26 @@ class Arrow:
         self.grid = get_arrow[symbol]
         self.canvas = tk.Canvas(self.arrow_box, width=len(self.grid[0]) * self.arrow_size, height=len(self.grid) * self.arrow_size, background='red', highlightthickness=0)
 
-        self.draw(self.canvas, self.grid, self.color)
+        self.draw()
 
         self.canvas.pack()
         self.canvas.bind('<Button-3>', self.close_app)
 
-        self.arrow_box.after(1, self.move, self.grid, get_movement_arrow[self.symbol])
-
-
-    def draw(self, canvas, color):
+    def draw(self):
         for row in range(len(self.grid)):
             for col in range(len(self.grid[0])):
                 if self.grid[row][col] == '#':
                     x = col * self.arrow_size
                     y = row * self.arrow_size
-                    canvas.create_rectangle(x, y, x +  self.arrow_size, y + self.arrow_size, fill=color, width=0)
+                    self.canvas.create_rectangle(x, y, x +  self.arrow_size, y + self.arrow_size, fill=self.color, width=0)
 
     def print_arrow(self, arrow):
         for s in arrow:
             print(s)
 
-    def move(self, movement):
-        plus_x = movement[0] * self.speed
-        plus_y = movement[1] * self.speed
+    def move(self):
+        plus_x = self.movement[0] * self.speed
+        plus_y = self.movement[1] * self.speed
 
         self.pos_x += plus_x
         self.pos_y += plus_y
@@ -149,12 +147,16 @@ class Arrow:
             self.pos_y = -(self.arrow_size * len(self.grid))
 
         self.arrow_box.geometry(f"+{round(self.pos_x)}+{round(self.pos_y)}")
-        self.arrow_box.after(50, self.move, self.grid, movement)
 
     def close_app(self, event):
         self.main_window.destroy()
 
+def move_arrows():
+    for arrow in arrows:
+        arrow.move()
 
+    main_window.after(50, move_arrows)
+    
 create_arrows()
 
 main_window = tk.Tk()
@@ -168,7 +170,13 @@ screen_height = main_window.winfo_screenheight()
 # 10: 4-16%
 # 50: 7-16%
 # 100: 14-19%
-for i in range(100):
+
+# smmoth(1-10):
+# 5 = 9.9
+# 20 = 8
+# 40 = 7.2 i think this is bad
+# 60 = 6.1 
+for i in range(60):
     arrow_box = tk.Toplevel(main_window)
 
     symbol = random.choice(SYMBOLS)
@@ -179,11 +187,12 @@ for i in range(100):
 
     size = random.randint(3, MAX_CELL_SIZE)
     speed = random.randint(2, MAX_SPEED)
+    movement = get_movement_arrow[symbol]
 
-    arrow = Arrow(main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, size, color, speed)
+    arrow = Arrow(main_window, arrow_box, symbol, pos_x, pos_y, screen_width, screen_height, size, color, speed, movement)
 
     arrows.append(arrow)
 
-
+main_window.after(50, move_arrows)
 
 main_window.mainloop()
