@@ -1,5 +1,6 @@
 import tkinter as tk
 
+
 def close_app_main():
     main_window.destroy()
 def close_app(event):
